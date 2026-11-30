@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   build:
+    # Do not expose signing secrets to pull-request code.
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -28,12 +30,27 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Build debug APK
-        run: gradle --no-daemon assembleDebug
+      - name: Restore release keystore
+        env:
+          RI_KEYSTORE: ${{ secrets.RI_KEYSTORE }}
+        run: |
+          test -n "$RI_KEYSTORE"
+          echo "$RI_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/realimage-release.jks"
+          test -s "$RUNNER_TEMP/realimage-release.jks"
 
-      - name: Upload debug APK
+      - name: Build debug and signed release APKs
+        env:
+          RI_KEYSTORE_FILE: ${{ runner.temp }}/realimage-release.jks
+          RI_PWD: ${{ secrets.RI_PWD }}
+          RI_PWD2: ${{ secrets.RI_PWD2 }}
+          RI_ALIAS: ${{ secrets.RI_ALIAS }}
+        run: gradle --no-daemon assembleDebug assembleRelease
+
+      - name: Upload APKs
         uses: actions/upload-artifact@v4
         with:
-          name: real-image-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: real-image-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
