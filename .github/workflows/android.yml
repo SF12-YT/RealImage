@@ -12,8 +12,6 @@ permissions:
 
 jobs:
   build:
-    # Do not expose signing secrets to pull-request code.
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -30,27 +28,53 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-image-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Check whether release signing is configured
+        id: signing
+        if: github.event_name != 'pull_request'
+        env:
+          RI_KEYSTORE: ${{ secrets.RI_KEYSTORE }}
+          RI_PWD: ${{ secrets.RI_PWD }}
+          RI_PWD2: ${{ secrets.RI_PWD2 }}
+          RI_ALIAS: ${{ secrets.RI_ALIAS }}
+        run: |
+          if [ -n "$RI_KEYSTORE" ] && [ -n "$RI_PWD" ] && [ -n "$RI_PWD2" ] && [ -n "$RI_ALIAS" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release signing secrets are not all configured; skipping signed release."
+          fi
+
       - name: Restore release keystore
+        if: steps.signing.outputs.enabled == 'true'
         env:
           RI_KEYSTORE: ${{ secrets.RI_KEYSTORE }}
         run: |
-          test -n "$RI_KEYSTORE"
           echo "$RI_KEYSTORE" | base64 --decode > "$RUNNER_TEMP/realimage-release.jks"
           test -s "$RUNNER_TEMP/realimage-release.jks"
 
-      - name: Build debug and signed release APKs
+      - name: Build signed release APK
+        if: steps.signing.outputs.enabled == 'true'
         env:
           RI_KEYSTORE_FILE: ${{ runner.temp }}/realimage-release.jks
           RI_PWD: ${{ secrets.RI_PWD }}
           RI_PWD2: ${{ secrets.RI_PWD2 }}
           RI_ALIAS: ${{ secrets.RI_ALIAS }}
-        run: gradle --no-daemon assembleDebug assembleRelease
+        run: gradle --no-daemon assembleRelease
 
-      - name: Upload APKs
+      - name: Upload signed release APK
+        if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: real-image-apks
-          path: |
-            app/build/outputs/apk/debug/app-debug.apk
-            app/build/outputs/apk/release/app-release.apk
+          name: real-image-release
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
