@@ -46,6 +46,7 @@ private data class LabResult(
     val width: Int,
     val height: Int,
     val channels: Int,
+    val featureTensor: FloatArray,
     val minY: Float,
     val maxY: Float,
     val meanY: Float,
@@ -146,6 +147,8 @@ private fun preprocess(source: Bitmap): LabResult {
     val chromaPixels = IntArray(count)
     val illuminationPixels = IntArray(count)
     val detailPixels = IntArray(count)
+    // Interleaved Float32 tensor: R,G,B,Y,Cr,Cg,Cb,illumination,detailEV.
+    val featureTensor = FloatArray(count * 9)
     var detailSum = 0.0
 
     for (i in 0 until count) {
@@ -158,6 +161,16 @@ private fun preprocess(source: Bitmap): LabResult {
         val cb = b / total
         val ev = (ln((yPlane[i] + 1e-5f) / (illumination[i] + 1e-5f)) / ln(2f)).coerceIn(-2f, 2f)
         detailSum += ev
+        val base = i * 9
+        featureTensor[base] = r
+        featureTensor[base + 1] = g
+        featureTensor[base + 2] = b
+        featureTensor[base + 3] = yPlane[i]
+        featureTensor[base + 4] = cr
+        featureTensor[base + 5] = cg
+        featureTensor[base + 6] = cb
+        featureTensor[base + 7] = illumination[i]
+        featureTensor[base + 8] = ev
 
         previewPixels[i] = Color.rgb(
             (encoded(r) * 255).roundToInt().coerceIn(0, 255),
@@ -183,7 +196,7 @@ private fun preprocess(source: Bitmap): LabResult {
 
     return LabResult(
         bitmap(previewPixels), bitmap(luminancePixels), bitmap(chromaPixels),
-        bitmap(illuminationPixels), bitmap(detailPixels), w, h, 9,
+        bitmap(illuminationPixels), bitmap(detailPixels), w, h, 9, featureTensor,
         minY, maxY, (sumY / count).toFloat(), (detailSum / count).toFloat(), radius
     )
 }
