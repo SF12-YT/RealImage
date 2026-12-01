@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "RealImage"
-include(":app")
+include(":app", ":preprocess")
