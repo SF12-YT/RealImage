@@ -7,11 +7,12 @@
 - Native Android app built with Kotlin and Jetpack Compose.
 - App label: **Real Image**.
 - Camera-and-mountain launcher icon.
-- Separate upload selectors for:
-  - Original DNG
-  - Matching original JPEG
-  - Post-processed image
+- Required paired inputs:
+  - Original image (DNG preferred; original JPEG also accepted)
+  - Post-processed image exported from an editor
+- Optional matching in-camera JPEG reference, especially useful when the source is DNG.
 - Persistent read access to selected document URIs where the document provider supports it.
+- The separate Preprocess Lab is an optional diagnostic experiment, not a required stage in the paired-learning workflow.
 
 The automatic development, image comparison, loss calculation, and learning engine are **not implemented yet**. The current app establishes the paired-input workflow only.
 
