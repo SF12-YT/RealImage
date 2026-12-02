@@ -119,7 +119,7 @@ internal object TiledMultiFrameSr {
             } finally {
                 encoder.close()
             }
-            return SrSummary(ow, oh, accepted.size, frames.size, alignments.referenceIndex, alignments.map {
+            return SrSummary(ow, oh, accepted.size, frames.size, alignments.first().referenceIndex, alignments.map {
                 SrShift(it.dx, it.dy, it.score, it.accepted)
             })
         } finally {
