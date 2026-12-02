@@ -32,7 +32,7 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APKs
-        run: gradle --no-daemon :app:assembleDebug :preprocess:assembleDebug :superresolution:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug :preprocess:assembleDebug
       - name: Upload Real Image debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -44,12 +44,6 @@ jobs:
         with:
           name: real-image-preprocess-lab-debug
           path: preprocess/build/outputs/apk/debug/preprocess-debug.apk
-          if-no-files-found: error
-      - name: Upload Super Resolution Lab debug APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: real-image-super-resolution-lab-debug
-          path: superresolution/build/outputs/apk/debug/superresolution-debug.apk
           if-no-files-found: error
       - name: Check whether release signing is configured
         id: signing
@@ -80,7 +74,7 @@ jobs:
           RI_PWD: ${{ secrets.RI_PWD }}
           RI_PWD2: ${{ secrets.RI_PWD2 }}
           RI_ALIAS: ${{ secrets.RI_ALIAS }}
-        run: gradle --no-daemon :app:assembleRelease :preprocess:assembleRelease :superresolution:assembleRelease
+        run: gradle --no-daemon :app:assembleRelease :preprocess:assembleRelease
       - name: Upload signed Real Image release APK
         if: steps.signing.outputs.enabled == 'true'
         uses: actions/upload-artifact@v4
@@ -94,11 +88,4 @@ jobs:
         with:
           name: real-image-preprocess-lab-release
           path: preprocess/build/outputs/apk/release/preprocess-release.apk
-          if-no-files-found: error
-      - name: Upload signed Super Resolution Lab release APK
-        if: steps.signing.outputs.enabled == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: real-image-super-resolution-lab-release
-          path: superresolution/build/outputs/apk/release/superresolution-release.apk
           if-no-files-found: error
