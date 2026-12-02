@@ -1,0 +1,1 @@
+Temporary verification branch: exercises the Android CI build against the URI-based tiled reconstruction changes already committed to main. This note is not part of the product feature.
