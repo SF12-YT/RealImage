@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
                         val stream = contentResolver.openOutputStream(destination, "w")
                             ?: error("Could not create the selected output file.")
                         stream.use { output ->
-                            TiledMultiFrameSr.run(selected.let { contentResolver to it }.first, selected, scale, output) { message ->
+                            TiledMultiFrameSr.run(contentResolver, selected, scale, output) { message ->
                                 Handler(Looper.getMainLooper()).post { status = message }
                             }
                         }
