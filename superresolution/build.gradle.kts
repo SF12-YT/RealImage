@@ -13,6 +13,23 @@ android {
         versionCode = 1
         versionName = "0.1.0-test"
     }
+
+    signingConfigs {
+        create("release") {
+            val keyPath = System.getenv("RI_KEYSTORE_FILE")
+            storeFile = if (keyPath.isNullOrBlank()) file("missing-release-key.jks") else file(keyPath)
+            storePassword = System.getenv("RI_PWD")
+            keyAlias = System.getenv("RI_ALIAS")
+            keyPassword = System.getenv("RI_PWD2")
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = false
+        }
+    }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
