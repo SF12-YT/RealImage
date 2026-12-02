@@ -78,7 +78,7 @@ internal object TiledMultiFrameSr {
                         val region = decodeBand(handles[i], sy0, sy1)
                         val input = IntArray(region.width * region.height)
                         region.getPixels(input, 0, region.width, 0, 0, region.width, region.height)
-                        if (i == alignments.referenceIndex) {
+                        if (i == alignments.first().referenceIndex) {
                             basePixels = input.copyOf()
                             baseY = sy0
                         }
