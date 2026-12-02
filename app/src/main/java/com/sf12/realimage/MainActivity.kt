@@ -74,24 +74,24 @@ private fun RealImageApp(
     fileName: (Uri) -> String,
     persistPermission: (Uri) -> Unit
 ) {
-    var originalDng by remember { mutableStateOf<Uri?>(null) }
-    var originalJpeg by remember { mutableStateOf<Uri?>(null) }
+    var originalImage by remember { mutableStateOf<Uri?>(null) }
+    var cameraJpeg by remember { mutableStateOf<Uri?>(null) }
     var processedImage by remember { mutableStateOf<Uri?>(null) }
 
-    val dngPicker = rememberLauncherForActivityResult(
+    val originalPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             persistPermission(uri)
-            originalDng = uri
+            originalImage = uri
         }
     }
-    val jpegPicker = rememberLauncherForActivityResult(
+    val cameraJpegPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             persistPermission(uri)
-            originalJpeg = uri
+            cameraJpeg = uri
         }
     }
     val processedPicker = rememberLauncherForActivityResult(
@@ -102,6 +102,8 @@ private fun RealImageApp(
             processedImage = uri
         }
     }
+
+
 
     MaterialTheme(
         colorScheme = androidx.compose.material3.darkColorScheme(
@@ -152,21 +154,30 @@ private fun RealImageApp(
 
                 UploadCard(
                     title = "Original / Unedited",
-                    description = "Add both files from the same camera capture.",
-                    firstLabel = "Original DNG",
-                    firstValue = originalDng?.let(fileName),
-                    firstAction = { dngPicker.launch(arrayOf("image/x-adobe-dng", "application/octet-stream", "*/*")) },
-                    secondLabel = "Original JPEG",
-                    secondValue = originalJpeg?.let(fileName),
-                    secondAction = { jpegPicker.launch(arrayOf("image/jpeg", "image/*")) }
+                    description = "Choose the source image. DNG is preferred when available; an original JPEG is also accepted.",
+                    firstLabel = "Original image (DNG / JPEG)",
+                    firstValue = originalImage?.let(fileName),
+                    firstAction = {
+                        originalPicker.launch(
+                            arrayOf("image/x-adobe-dng", "image/dng", "application/octet-stream", "image/*")
+                        )
+                    }
+                )
+
+                UploadCard(
+                    title = "Camera Reference (Optional)",
+                    description = "Add the matching in-camera JPEG when the original is a DNG. This gives the model a camera-rendered reference.",
+                    firstLabel = "Matching camera JPEG",
+                    firstValue = cameraJpeg?.let(fileName),
+                    firstAction = { cameraJpegPicker.launch(arrayOf("image/jpeg")) }
                 )
 
                 UploadCard(
                     title = "Post-Processed",
-                    description = "Add the version you developed in your editing app.",
+                    description = "Add the edited version exported from your image editor.",
                     firstLabel = "Edited image",
                     firstValue = processedImage?.let(fileName),
-                    firstAction = { processedPicker.launch(arrayOf("image/jpeg", "image/png", "image/webp")) }
+                    firstAction = { processedPicker.launch(arrayOf("image/*")) }
                 )
 
                 Card(
@@ -195,9 +206,14 @@ private fun RealImageApp(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        val ready = originalDng != null && originalJpeg != null && processedImage != null
+                        val ready = originalImage != null && processedImage != null
                         Text(
-                            text = if (ready) "All three files selected." else "Select the DNG, matching JPEG and edited image to complete the upload set.",
+                            text = if (ready) {
+                                if (cameraJpeg != null) "Original and edited images selected; camera reference included."
+                                else "Original and edited images selected. Camera reference is optional."
+                            } else {
+                                "Select the original and edited images. A matching camera JPEG is optional."
+                            },
                             color = if (ready) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium
                         )
